@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.Python
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Django
+*.sqlite3
+db.sqlite3
+staticfiles/
+media/
+local_settings.py
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Audio / model artifacts (never commit recordings, transcripts or model weights)
+*.wav
+*.mp3
+models/
+model_cache/
+
+# Node (widget build tooling, if added later)
+node_modules/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
