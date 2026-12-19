@@ -10,17 +10,40 @@ The product spec is `docs/whitepaper.md`; the build order is `docs/roadmap.md`. 
 
 It is **not** an Alexa-style always-on device: there is no wake word and no microphone outside an active widget/dashboard session that the caller started.
 
-## Status
+## Commands
 
-Pre-code. No build, lint or test commands exist yet. Phase 0 (roadmap) creates the Django API skeleton, Docker Compose and CI, and the frontend app follows it; when they land, add the real commands here for both backend and frontend (run the stack, run all tests, run a single test, lint) and remove this section.
+Backend only so far; the frontend app has not been created (add its commands here when it is). Setup: `cp .env.example .env`, then set `SECRET_KEY` and `POSTGRES_PASSWORD` (the file shows how to generate them).
+
+```sh
+docker compose up -d --build            # Postgres + API at http://127.0.0.1:8000 (migrates on start)
+curl http://127.0.0.1:8000/api/v1/health/
+
+# From backend/ (uv manages Python 3.12 and the venv; tests need the compose db running)
+uv sync                                  # install deps
+uv run pytest                            # all tests
+uv run pytest tests/test_health.py::test_only_allows_get   # one test
+uv run ruff check . && uv run ruff format --check .        # lint + format check (CI runs both)
+uv run python manage.py makemigrations   # after model changes; CI fails on missing migrations
+uv add <pkg>   /   uv add --dev <pkg>    # add a dependency (commit uv.lock)
+```
+
+Compose publishes Postgres on host port 5433 (`POSTGRES_PORT`), not 5432, so it doesn't collide with a local Postgres; `POSTGRES_HOST`/`POSTGRES_PORT` in `.env` point there. Inside compose the API reaches it as `db:5432`.
+
+## Code layout
+
+- `backend/config/`: settings (everything from env vars via django-environ; the database from separate `POSTGRES_*` variables, never a URL), root URLs. All API routes live under `/api/v1/`.
+- `backend/accounts/`: custom `User` model (`AUTH_USER_MODEL`). Extend this; never switch back to `auth.User`.
+- `backend/core/`: cross-cutting endpoints (health check).
+- `backend/tests/`: pytest-django tests, run against Postgres (CI uses a Postgres service).
+- DRF defaults (`REST_FRAMEWORK` in settings): JSON only, `IsAuthenticated` everywhere, session auth only. A public endpoint must set `permission_classes` explicitly.
 
 ## Decided stack
 
-Recorded as ADRs under `docs/adr/` (to be written in roadmap Phase 0.2; use the `record-decision` skill).
+Recorded as ADRs under `docs/adr/` (the rest are written in roadmap Phase 0.2; use the `record-decision` skill).
 
-- Backend: Python 3.12, Django 5 + Django REST Framework, **API only** (no Django templates or server-rendered UI pages; the Django admin is internal only). Django Channels serves the voice session WebSocket. See `docs/adr/0001-api-only-django-react-frontend.md`.
+- Backend: Python 3.12, Django 5.2 LTS + Django REST Framework, **API only** (no Django templates or server-rendered UI pages; the Django admin is internal only). Django Channels serves the voice session WebSocket. See `docs/adr/0001-api-only-django-react-frontend.md`.
 - Frontend: the owner dashboard and the embeddable widget are built in React and talk to the backend only via the REST API and the voice WebSocket. The widget ships as a standalone bundle loaded by one script tag.
-- Postgres and Qdrant, all run via `docker compose up`.
+- Postgres and Qdrant, all run via `docker compose up` (Qdrant is added with the `rag` app in Phase 1.2).
 - Knowledge layer: the `rag` app from https://github.com/jus-a-dev/Simple_RAG, installed as a package (not copied). One business = one `owner` in that app's existing per-owner filtering. Changes to retrieval belong upstream in Simple_RAG.
 - LLM: OpenAI-compatible client, Groq by default, swappable for Ollama/vLLM/any compatible endpoint.
 - Languages: English and Hindi.
