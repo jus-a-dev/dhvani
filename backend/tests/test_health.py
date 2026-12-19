@@ -1,3 +1,4 @@
+import logging
 from unittest import mock
 
 import pytest
@@ -31,6 +32,9 @@ def test_logs_one_line_without_driver_details(client, caplog):
     # Probes repeat every few seconds during an outage: one short line each, and no
     # driver message, which can name hosts and users.
     db_error = OperationalError('password authentication failed for user "dhvani"')
+    # Independent of the developer's LOG_LEVEL: DEBUG would add the traceback record,
+    # ERROR would drop the warning.
+    caplog.set_level(logging.WARNING, logger="core.views")
 
     with mock.patch.object(connection, "cursor", side_effect=db_error):
         client.get(HEALTH_URL)

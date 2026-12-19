@@ -114,6 +114,8 @@ REST_FRAMEWORK = {
 }
 
 # One console format for everything, so container logs carry time, level and logger.
+# LOG_LEVEL applies to Django's loggers too, so WARNING also hides request lines.
+LOG_LEVEL = env("LOG_LEVEL", default="INFO")
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -123,10 +125,10 @@ LOGGING = {
     "handlers": {
         "console": {"class": "logging.StreamHandler", "formatter": "console"},
     },
-    "root": {"handlers": ["console"], "level": env("LOG_LEVEL", default="INFO")},
+    "root": {"handlers": ["console"], "level": LOG_LEVEL},
     "loggers": {
         # Replaces Django's own handlers for this logger (a DEBUG-only console and admin
         # emails), which would otherwise print each record twice via the root logger.
-        "django": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "django": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
     },
 }
