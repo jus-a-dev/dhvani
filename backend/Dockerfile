@@ -18,7 +18,9 @@ RUN uv sync --locked --no-dev --no-install-project
 
 COPY . .
 
-RUN useradd --create-home --uid 1000 app && chown -R app /app
+# Match the host user's uid in development so writes to the mounted source are theirs.
+ARG APP_UID=1000
+RUN useradd --create-home --uid "$APP_UID" app && chown -R app /app
 USER app
 
 EXPOSE 8000

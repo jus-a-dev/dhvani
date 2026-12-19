@@ -21,7 +21,10 @@ services:
       retries: 15
 
   api:
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        APP_UID: ${APP_UID:-1000}
     env_file: .env
     environment:
       # The db service as seen from inside compose; .env holds the address from the host.
