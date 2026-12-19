@@ -1,18 +1,19 @@
 ---
 name: review-audio-change
-description: Review a code change to the Dhvani voice pipeline for audio-specific correctness, real-time safety and privacy. Use before merging any change touching capture, VAD, wake word, STT, TTS, playback or intent dispatch.
+description: Review a code change to Dhvani's voice session for audio-specific correctness, real-time safety and privacy. Use before merging any change touching browser capture, the voice WebSocket, end-of-speech detection, STT, TTS, streaming playback or barge-in.
 ---
 
 # Review an audio pipeline change
 
 Review the diff (`git diff` or the given PR) against these, in addition to ordinary correctness:
 
-- **Real-time safety**: no blocking I/O, network calls, model loads or large allocations in the audio callback or capture loop. Buffers must not grow unbounded; check queue limits and backpressure.
-- **Audio format**: sample rate, channels, bit depth and endianness are consistent across every stage boundary; resampling happens exactly once.
-- **Concurrency**: shared state between capture, inference and playback is synchronized; shutdown cancels all tasks and closes streams/devices.
-- **Barge-in and echo**: the assistant must not hear and respond to its own TTS output; wake word during playback should interrupt cleanly.
-- **State machine**: listening -> processing -> speaking transitions have timeouts and recover from STT/LLM/TTS failure (the assistant says something, never hangs silently).
-- **Privacy**: raw audio is not persisted or sent to cloud services unless explicitly intended and documented; nothing is logged that contains transcripts by default.
-- **Tests**: new behavior has fixture-based tests (see `test-pipeline`).
+- **Async safety**: no blocking I/O, sync ORM calls, model loads or CPU-heavy work directly in Channels consumers or the event loop; use `sync_to_async`/worker processes. Queues and buffers must be bounded, with backpressure.
+- **Audio format**: sample rate, channels, sample format and encoding are consistent across browser -> WebSocket -> STT and TTS -> browser, and match the documented protocol; resampling happens exactly once.
+- **Concurrency and cleanup**: per-session state is not shared across connections; disconnects and timeouts cancel in-flight STT/LLM/TTS tasks and free resources.
+- **Barge-in and echo**: the agent must not hear and respond to its own TTS output; a caller speaking during playback stops playback and pending TTS cleanly (Phase 2.5).
+- **State machine**: listening -> processing -> speaking transitions have timeouts and recover from STT/LLM/TTS failure out loud; the agent never goes silent.
+- **Business scoping**: the session's business is fixed at connect time and used for every retrieval and tool call.
+- **Privacy**: raw audio is not persisted or sent anywhere beyond the documented providers unless the business opted in; transcripts are not logged by default.
+- **Tests**: new behaviour has fixture-based tests (see `test-pipeline`).
 
 Report findings ordered by severity, with file:line references. Say plainly if nothing is wrong.
