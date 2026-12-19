@@ -26,8 +26,11 @@ class HealthView(APIView):
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 1")
         # django.db.Error, not DatabaseError: InterfaceError isn't a DatabaseError.
-        except DatabaseDriverError:
-            logger.exception("Health check: database unreachable")
+        except DatabaseDriverError as exc:
+            # One line with the exception type only: probes repeat every few seconds,
+            # and driver messages can name hosts and users. Details at DEBUG level.
+            logger.warning("Health check: database unreachable (%s)", type(exc).__name__)
+            logger.debug("Health check failure details", exc_info=True)
             return Response(
                 {"status": "error", "database": "unavailable"},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,

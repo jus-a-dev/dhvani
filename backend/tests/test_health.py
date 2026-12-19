@@ -27,6 +27,20 @@ def test_reports_unavailable_without_leaking_the_error(client, error_class):
     assert b"password" not in response.content
 
 
+def test_logs_one_line_without_driver_details(client, caplog):
+    # Probes repeat every few seconds during an outage: one short line each, and no
+    # driver message, which can name hosts and users.
+    db_error = OperationalError('password authentication failed for user "dhvani"')
+
+    with mock.patch.object(connection, "cursor", side_effect=db_error):
+        client.get(HEALTH_URL)
+
+    [record] = [r for r in caplog.records if r.name == "core.views"]
+    assert record.levelname == "WARNING"
+    assert record.exc_info is None
+    assert record.getMessage() == "Health check: database unreachable (OperationalError)"
+
+
 @pytest.mark.django_db
 def test_does_not_require_authentication(client):
     # Load balancers and uptime monitors call this without credentials.
