@@ -15,7 +15,8 @@ It is **not** an Alexa-style always-on device: there is no wake word and no micr
 Backend only so far; the frontend app has not been created (add its commands here when it is). Setup: `cp .env.example .env`, then set `SECRET_KEY` and `POSTGRES_PASSWORD` (the file shows how to generate them).
 
 ```sh
-docker compose up -d --build            # Postgres + API at http://127.0.0.1:8000 (migrates on start)
+docker compose up -d --build --wait     # Postgres + API at http://127.0.0.1:8000 (migrates on start; --wait returns once the health check passes)
+docker compose logs -f api               # API logs ("time LEVEL logger: message"; LOG_LEVEL in .env)
 curl http://127.0.0.1:8000/api/v1/health/
 
 # From backend/ (uv manages Python 3.12 and the venv; tests need the compose db running)
@@ -29,12 +30,16 @@ uv add <pkg>   /   uv add --dev <pkg>    # add a dependency (commit uv.lock)
 
 Compose publishes Postgres on host port 5433 (`POSTGRES_PORT`), not 5432, so it doesn't collide with a local Postgres; `POSTGRES_HOST`/`POSTGRES_PORT` in `.env` point there. Inside compose the API reaches it as `db:5432`.
 
+`POSTGRES_PASSWORD` is stored in the `pgdata` volume on first start; changing it in `.env` later has no effect and the API fails with "password authentication failed". To change it: `docker compose down -v` (deletes the local database), then `up` again.
+
 ## Code layout
 
 - `backend/config/`: settings (everything from env vars via django-environ; the database from separate `POSTGRES_*` variables, never a URL), root URLs. All API routes live under `/api/v1/`.
 - `backend/accounts/`: custom `User` model (`AUTH_USER_MODEL`). Extend this; never switch back to `auth.User`.
 - `backend/core/`: cross-cutting endpoints (health check).
 - `backend/tests/`: pytest-django tests, run against Postgres (CI uses a Postgres service).
+- CI (`.github/workflows/ci.yml`): `backend` job (lint, format, migrations, tests) and `compose` job (builds the image, starts the stack from `.env.example`, checks the health endpoint). Actions are pinned to commit SHAs; Dependabot updates them and `uv.lock`.
+- Logging: one console format for everything (`LOGGING` in settings). Never log driver error messages, credentials or caller content at INFO or above.
 - DRF defaults (`REST_FRAMEWORK` in settings): JSON only, `IsAuthenticated` everywhere, session auth only. A public endpoint must set `permission_classes` explicitly.
 
 ## Decided stack
