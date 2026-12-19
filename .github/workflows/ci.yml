@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Superseded PR runs are cancelled; every commit on main gets a complete run.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Actions are pinned to commit SHAs (tags can be moved); Dependabot keeps them current.
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: dhvani
+          POSTGRES_USER: dhvani
+          # Throwaway database that only lives for this job: no password at all.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U dhvani"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+
+    env:
+      POSTGRES_DB: dhvani
+      POSTGRES_USER: dhvani
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Generate a throwaway secret key
+        run: |
+          key=$(python3 -c "import secrets; print(secrets.token_urlsafe(50))")
+          echo "::add-mask::$key"
+          echo "SECRET_KEY=$key" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check --output-format=github .
+
+      - name: Check formatting
+        run: uv run ruff format --check .
+
+      - name: Check for missing migrations
+        run: uv run python manage.py makemigrations --check --dry-run
+
+      - name: Test
+        run: uv run pytest
+
+  # The image and compose stack as contributors run them, which the backend job doesn't
+  # exercise: a broken Dockerfile or an incomplete .env.example fails here.
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Create .env from .env.example with throwaway secrets
+        run: |
+          gen() { python3 -c "import secrets; print(secrets.token_urlsafe($1))"; }
+          key=$(gen 50)
+          password=$(gen 24)
+          echo "::add-mask::$key"
+          echo "::add-mask::$password"
+          sed -e "s|^SECRET_KEY=$|SECRET_KEY=$key|" \
+              -e "s|^POSTGRES_PASSWORD=$|POSTGRES_PASSWORD=$password|" .env.example > .env
+          grep -q '^SECRET_KEY=.' .env && grep -q '^POSTGRES_PASSWORD=.' .env
+
+      - name: Build the image and start the stack
+        run: docker compose up --detach --build --wait --wait-timeout 120
+
+      - name: Health endpoint returns 200
+        run: curl --fail --silent --show-error http://127.0.0.1:8000/api/v1/health/
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs

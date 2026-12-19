@@ -1,0 +1,57 @@
+# Local development stack. Production deployment is covered by the self-hosting
+# guide (roadmap 3.6), not by this file.
+services:
+  db:
+    image: postgres:17
+    # Passed through from .env by name, so this file holds no credentials. Postgres
+    # refuses to initialise without a password, so a missing one fails loudly.
+    environment:
+      - POSTGRES_DB
+      - POSTGRES_USER
+      - POSTGRES_PASSWORD
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      # Localhost only: the database must never be reachable from the network.
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  api:
+    build:
+      context: ./backend
+      args:
+        APP_UID: ${APP_UID:-1000}
+    env_file: .env
+    environment:
+      # The db service as seen from inside compose; .env holds the address from the host.
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - ./backend:/app
+    ports:
+      - "127.0.0.1:8000:8000"
+    # Healthy once the API answers and reaches the database, so `up --wait` waits for it.
+    # Every 2s while starting (so --wait returns quickly), then every 30s, since each probe
+    # adds a request line to the API log. start_interval needs Docker Engine 25+.
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/', timeout=5)"
+      start_period: 60s
+      start_interval: 2s
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

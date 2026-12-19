@@ -1,6 +1,6 @@
 # Dhvani Front Desk — Project Whitepaper
 
-**Status:** pre-code, open for contributors. **Licence:** MIT.
+**Status:** Phase 0 (foundation) in progress, open for contributors. **Licence:** MIT.
 
 ## What this is
 
@@ -116,8 +116,8 @@ get their own compliance review before shipping.
 
 ## Status and how to get involved
 
-This project has no code yet — this whitepaper and the [roadmap](roadmap.md) are the
-starting point. Work is tracked as GitHub issues under
+The backend skeleton is in place (see the README's quick start); this whitepaper and
+the [roadmap](roadmap.md) are the starting point. Work is tracked as GitHub issues under
 [jus-a-dev/dhvani](https://github.com/jus-a-dev/dhvani), grouped into milestones by
 phase, with `good first issue` and `help wanted` labels for newcomers. See
 [`CONTRIBUTING.md`](../CONTRIBUTING.md) (added in Phase 0) for the setup and PR

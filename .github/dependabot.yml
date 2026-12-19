@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # Keeps the SHA-pinned actions in .github/workflows current (it updates the version
+  # comment too).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Backend dependencies in backend/uv.lock. Django is capped below 5.3 in pyproject.toml
+  # (5.2 LTS), so Dependabot proposes patch releases, not a new feature release.
+  - package-ecosystem: uv
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      backend:
+        patterns: ["*"]

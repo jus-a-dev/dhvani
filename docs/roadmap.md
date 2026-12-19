@@ -16,7 +16,7 @@ epics and gets split into concrete issues once Phase 3 ships.
   [Simple_RAG](https://github.com/jus-a-dev/Simple_RAG) (MIT, same author), installed
   as a package rather than copied. Each business maps to one `owner` in that app's
   existing per-owner data filtering.
-- **Stack:** Python 3.12, Django 5 + Django REST Framework as an API-only backend (no
+- **Stack:** Python 3.12, Django 5.2 LTS + Django REST Framework as an API-only backend (no
   server-rendered UI), Channels for the voice WebSocket, Postgres, Qdrant, Docker
   Compose for local and self-hosted deployment. An OpenAI-compatible LLM client (Groq
   by default, swappable for Ollama/vLLM/any compatible endpoint).
@@ -47,14 +47,14 @@ needs to get started.
 | Subphase | What it delivers |
 |---|---|
 | 0.1 | `CONTRIBUTING.md` (setup, branch/PR flow), `CODE_OF_CONDUCT.md`, `SECURITY.md` (private reporting for anything touching audio or credentials), issue and PR templates. |
-| 0.2 | ADRs for the stack, the licence, the channel order, and the Simple_RAG reuse decision; an architecture overview; `CLAUDE.md`'s "Status" and "Intended architecture" sections updated to match. |
+| 0.2 | ADRs for the stack, the licence, the channel order, and the Simple_RAG reuse decision; an architecture overview; `CLAUDE.md` updated to match. |
 | 0.3 | **In Simple_RAG:** package the `rag` app so it can be installed by other projects (`pyproject.toml`, install docs, a tagged release). |
-| 0.4 | API-only Django project skeleton with Django REST Framework and the `rag` app installed from that tag, environment-based settings, a health check API endpoint, and `docker-compose.yml` (api, Postgres, Qdrant). |
+| 0.4 | API-only Django project skeleton with Django REST Framework, environment-based settings, a health check API endpoint, and `docker-compose.yml` (api, Postgres). The `rag` app and Qdrant moved to 1.2, since they need 0.3 first. |
 | 0.5 | Frontend skeleton: a React app (plain React or Next.js, per its ADR) that calls the health endpoint, with CORS configured on the API and a `frontend` service in Docker Compose. |
 | 0.6 | CI (backend and frontend lint + tests on every PR) and a README quick start. |
 
-**Done when:** `docker compose up` serves the health endpoint with the `rag` app
-migrated, the frontend shows its result, and CI is green.
+**Done when:** `docker compose up` serves the health endpoint, the frontend shows its
+result, and CI is green.
 
 ## Phase 1 — Text front desk (the agent, no voice yet)
 
@@ -62,7 +62,7 @@ migrated, the frontend shows its result, and CI is green.
 |---|---|
 | 1.0 | API foundations: authentication for the dashboard, API versioning, error format, and generated API docs (OpenAPI schema). |
 | 1.1 | Owner accounts and a business profile: name, hours, services, tone, greeting. |
-| 1.2 | Knowledge base management: upload and delete documents through the `rag` app, scoped per business; structured FAQ entries. |
+| 1.2 | The `rag` app installed from the 0.3 tag and Qdrant added to Docker Compose ([#5](https://github.com/jus-a-dev/dhvani/issues/5)); then knowledge base management: upload and delete documents through the `rag` app, scoped per business; structured FAQ entries. |
 | 1.3 | The agent loop itself: prompt built from the business profile, short-term conversation memory, answers only from the business's own knowledge, replies in the caller's language, offers to take a message when it can't answer. |
 | 1.4 | A tool registry the agent can call: search the knowledge base, check availability, book an appointment, take a message. |
 | 1.5 | Appointments and messages: services, availability rules, booking records, an email notification to the owner. |
