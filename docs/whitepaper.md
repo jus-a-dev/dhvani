@@ -61,7 +61,10 @@ Three things make this buildable on a free-tier budget today:
 
 ## Architecture, in brief
 
-- **Backend:** Django + Channels (for the voice WebSocket), one Python codebase.
+- **Backend:** Django + Django REST Framework as an API only, plus Channels for the
+  voice WebSocket; one Python codebase.
+- **Frontend:** the owner dashboard and the embeddable widget are built in React
+  (plain React or Next.js) and talk to the backend only through its API.
 - **Knowledge layer:** the `rag` app from
   [Simple_RAG](https://github.com/jus-a-dev/Simple_RAG), installed as a package rather
   than copied, so fixes and improvements (including multilingual retrieval) benefit
