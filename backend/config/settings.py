@@ -75,6 +75,9 @@ DATABASES = {
         "PASSWORD": env("POSTGRES_PASSWORD", default=""),
         "HOST": env("POSTGRES_HOST"),
         "PORT": env.int("POSTGRES_PORT"),
+        # Fail fast (and let the health check answer 503) instead of waiting minutes for
+        # the OS TCP timeout when the database host is unreachable.
+        "OPTIONS": {"connect_timeout": 5},
     }
 }
 

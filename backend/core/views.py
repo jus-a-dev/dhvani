@@ -1,6 +1,7 @@
 import logging
 
-from django.db import DatabaseError, connection
+from django.db import Error as DatabaseDriverError
+from django.db import connection
 from rest_framework import status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -24,7 +25,8 @@ class HealthView(APIView):
         try:
             with connection.cursor() as cursor:
                 cursor.execute("SELECT 1")
-        except DatabaseError:
+        # django.db.Error, not DatabaseError: InterfaceError isn't a DatabaseError.
+        except DatabaseDriverError:
             logger.exception("Health check: database unreachable")
             return Response(
                 {"status": "error", "database": "unavailable"},

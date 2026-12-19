@@ -1,7 +1,7 @@
 from unittest import mock
 
 import pytest
-from django.db import OperationalError, connection
+from django.db import InterfaceError, OperationalError, connection
 
 HEALTH_URL = "/api/v1/health/"
 
@@ -14,8 +14,10 @@ def test_reports_ok_when_database_is_reachable(client):
     assert response.json() == {"status": "ok", "database": "ok"}
 
 
-def test_reports_unavailable_without_leaking_the_error(client):
-    db_error = OperationalError('password authentication failed for user "dhvani"')
+# InterfaceError (e.g. "connection already closed") is not a DatabaseError subclass.
+@pytest.mark.parametrize("error_class", [OperationalError, InterfaceError])
+def test_reports_unavailable_without_leaking_the_error(client, error_class):
+    db_error = error_class('password authentication failed for user "dhvani"')
 
     with mock.patch.object(connection, "cursor", side_effect=db_error):
         response = client.get(HEALTH_URL)
