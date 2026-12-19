@@ -16,11 +16,18 @@ WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --locked --no-dev --no-install-project
 
-COPY . .
-
 # Match the host user's uid in development so writes to the mounted source are theirs.
+# Declared after the dependency layer, so changing it doesn't reinstall dependencies.
 ARG APP_UID=1000
-RUN useradd --create-home --uid "$APP_UID" app && chown -R app /app
+RUN useradd --create-home --uid "$APP_UID" app && chown app /app
+
+# --chown here rather than `chown -R` afterwards, which would copy every file into a
+# second layer.
+COPY --chown=app . .
 USER app
 
 EXPOSE 8000
+
+# Development server by default, so the image runs on its own. Compose overrides this to
+# migrate first; production will use an ASGI server (#7).
+CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
