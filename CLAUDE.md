@@ -12,13 +12,14 @@ It is **not** an Alexa-style always-on device: there is no wake word and no micr
 
 ## Status
 
-Pre-code. No build, lint or test commands exist yet. Phase 0 (roadmap) creates the Django skeleton, Docker Compose and CI; when it lands, add the real commands here (run the stack, run all tests, run a single test, lint) and remove this section.
+Pre-code. No build, lint or test commands exist yet. Phase 0 (roadmap) creates the Django API skeleton, Docker Compose and CI, and the frontend app follows it; when they land, add the real commands here for both backend and frontend (run the stack, run all tests, run a single test, lint) and remove this section.
 
 ## Decided stack
 
 Recorded as ADRs under `docs/adr/` (to be written in roadmap Phase 0.2; use the `record-decision` skill).
 
-- Python 3.12, Django 5 + Channels (the voice session is a WebSocket), one codebase.
+- Backend: Python 3.12, Django 5 + Django REST Framework, **API only** (no Django templates or server-rendered UI pages; the Django admin is internal only). Django Channels serves the voice session WebSocket. See `docs/adr/0001-api-only-django-react-frontend.md`.
+- Frontend: the owner dashboard and the embeddable widget are built in React and talk to the backend only via the REST API and the voice WebSocket. The widget ships as a standalone bundle loaded by one script tag.
 - Postgres and Qdrant, all run via `docker compose up`.
 - Knowledge layer: the `rag` app from https://github.com/jus-a-dev/Simple_RAG, installed as a package (not copied). One business = one `owner` in that app's existing per-owner filtering. Changes to retrieval belong upstream in Simple_RAG.
 - LLM: OpenAI-compatible client, Groq by default, swappable for Ollama/vLLM/any compatible endpoint.
@@ -26,9 +27,13 @@ Recorded as ADRs under `docs/adr/` (to be written in roadmap Phase 0.2; use the 
 - First channel: web widget + owner dashboard. Phone/WhatsApp are Phase 4 and need a compliance review first.
 - Licence: MIT.
 
-Still open: STT and TTS engines (chosen by the Phase 2.1 benchmark, behind swappable provider interfaces).
+Still open:
+- Plain React (e.g. Vite) vs Next.js for the frontend, to be decided before roadmap Phase 1.6 and recorded as an ADR.
+- STT and TTS engines (chosen by the Phase 2.1 benchmark, behind swappable provider interfaces).
 
 ## Architecture
+
+Frontend (React dashboard + widget) → REST API (DRF) / voice WebSocket (Channels) → Django backend.
 
 Text path (Phase 1): caller message → agent loop (prompt from business profile + short-term memory) → tool calls (search knowledge base, check availability, book appointment, take message) → reply.
 

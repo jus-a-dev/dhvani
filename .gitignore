@@ -32,8 +32,12 @@ local_settings.py
 models/
 model_cache/
 
-# Node (widget build tooling, if added later)
+# Node / frontend (React or Next.js)
 node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
 
 # Editors / OS
 .vscode/
