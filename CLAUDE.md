@@ -46,7 +46,7 @@ Compose publishes Postgres on host port 5433 (`POSTGRES_PORT`), not 5432, so it 
 
 Recorded as ADRs under `docs/adr/` (the rest are written in roadmap Phase 0.2; use the `record-decision` skill).
 
-- Backend: Python 3.12, Django 5.2 LTS + Django REST Framework, **API only** (no Django templates or server-rendered UI pages; the Django admin is internal only). Django Channels serves the voice session WebSocket. See `docs/adr/0001-api-only-django-react-frontend.md`.
+- Backend: Python 3.12, Django 5.2 LTS + Django REST Framework, **API only** (no Django templates or server-rendered UI pages; the Django admin is internal only). Django Channels serves the voice session WebSocket. See `docs/adr/0001-api-only-django-react-frontend.md`; versions and tools (uv, ruff, pytest, django-environ, psycopg 3, Postgres 17) in `docs/adr/0002-backend-tooling.md`.
 - Frontend: the owner dashboard and the embeddable widget are built in React and talk to the backend only via the REST API and the voice WebSocket. The widget ships as a standalone bundle loaded by one script tag.
 - Postgres and Qdrant, all run via `docker compose up` (Qdrant is added with the `rag` app in Phase 1.2).
 - Knowledge layer: the `rag` app from https://github.com/jus-a-dev/Simple_RAG, installed as a package (not copied). One business = one `owner` in that app's existing per-owner filtering. Changes to retrieval belong upstream in Simple_RAG.
