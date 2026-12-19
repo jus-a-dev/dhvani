@@ -70,3 +70,33 @@ jobs:
 
       - name: Test
         run: uv run pytest
+
+  # The image and compose stack as contributors run them, which the backend job doesn't
+  # exercise: a broken Dockerfile or an incomplete .env.example fails here.
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create .env from .env.example with throwaway secrets
+        run: |
+          gen() { python3 -c "import secrets; print(secrets.token_urlsafe($1))"; }
+          key=$(gen 50)
+          password=$(gen 24)
+          echo "::add-mask::$key"
+          echo "::add-mask::$password"
+          sed -e "s|^SECRET_KEY=$|SECRET_KEY=$key|" \
+              -e "s|^POSTGRES_PASSWORD=$|POSTGRES_PASSWORD=$password|" .env.example > .env
+          grep -q '^SECRET_KEY=.' .env && grep -q '^POSTGRES_PASSWORD=.' .env
+
+      - name: Build the image and start the stack
+        run: docker compose up --detach --build --wait --wait-timeout 120
+
+      - name: Health endpoint returns 200
+        run: curl --fail --silent --show-error http://127.0.0.1:8000/api/v1/health/
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose logs

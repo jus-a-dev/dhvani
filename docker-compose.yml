@@ -35,6 +35,16 @@ services:
       - ./backend:/app
     ports:
       - "127.0.0.1:8000:8000"
+    # Healthy once the API answers and reaches the database, so `up --wait` waits for it.
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/', timeout=5)"
+      interval: 3s
+      timeout: 10s
+      retries: 20
     depends_on:
       db:
         condition: service_healthy
