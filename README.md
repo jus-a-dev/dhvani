@@ -21,7 +21,7 @@ the knowledge base and the agent itself come next. Work is tracked as GitHub iss
 
 ## Quick start
 
-You need Docker (with Compose) and Python 3.
+You need Docker Engine 25+ with Compose 2.20+ (`docker version`, `docker compose version`) and Python 3.
 
 ```sh
 cp .env.example .env

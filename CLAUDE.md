@@ -12,7 +12,7 @@ It is **not** an Alexa-style always-on device: there is no wake word and no micr
 
 ## Commands
 
-Backend only so far; the frontend app has not been created (add its commands here when it is). Setup: `cp .env.example .env`, then set `SECRET_KEY` and `POSTGRES_PASSWORD` (the file shows how to generate them).
+Backend only so far; the frontend app has not been created (add its commands here when it is). Needs Docker Engine 25+ and Compose 2.20+ (the api healthcheck uses `start_interval`). Setup: `cp .env.example .env`, then set `SECRET_KEY` and `POSTGRES_PASSWORD` (the file shows how to generate them).
 
 ```sh
 docker compose up -d --build --wait     # Postgres + API at http://127.0.0.1:8000 (migrates on start; --wait returns once the health check passes)
