@@ -36,15 +36,19 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     # Healthy once the API answers and reaches the database, so `up --wait` waits for it.
+    # Every 2s while starting (so --wait returns quickly), then every 30s, since each probe
+    # adds a request line to the API log. start_interval needs Docker Engine 25+.
     healthcheck:
       test:
         - CMD
         - python
         - -c
         - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/', timeout=5)"
-      interval: 3s
+      start_period: 60s
+      start_interval: 2s
+      interval: 30s
       timeout: 10s
-      retries: 20
+      retries: 3
     depends_on:
       db:
         condition: service_healthy
