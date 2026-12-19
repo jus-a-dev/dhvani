@@ -27,6 +27,8 @@ local_settings.py
 # Audio / model artifacts (never commit recordings, transcripts or model weights)
 *.wav
 *.mp3
+# ...except synthetic/consented test fixtures
+!tests/fixtures/audio/*.wav
 models/
 model_cache/
 

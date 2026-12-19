@@ -1,10 +1,11 @@
 ---
 name: record-decision
-description: Record an architecture decision for Dhvani (STT/TTS engine, wake word, LLM provider, local vs cloud, language/runtime) as a short ADR and update CLAUDE.md. Use when a technology choice is made or changed.
+description: Record an architecture decision for Dhvani Front Desk (stack, licence, channel order, Simple_RAG reuse, STT/TTS engine, LLM provider, storage, hosting) as a short ADR and update CLAUDE.md. Use when a technology choice is made or changed.
 ---
 
 # Record a decision
 
-1. Create `docs/adr/NNNN-short-title.md` (next number) with: Context, Options considered (with latency, cost, privacy/offline, license), Decision, Consequences.
-2. Update the "Intended architecture" / open-decisions section of `CLAUDE.md` so future sessions see the choice. Once a stack exists, also add the real build/run/test commands there.
-3. Keep it to one page.
+1. Create `docs/adr/NNNN-short-title.md` (next number, starting at 0001) with: Status, Context, Options considered (with latency, cost, privacy/self-hostability, licence, and English/Hindi quality where relevant), Decision, Consequences. If it replaces an earlier ADR, mark the old one "Superseded by NNNN".
+2. Update the "Decided stack" section of `CLAUDE.md` (and remove the item from "Still open") so future sessions see the choice. If the dev setup changed, also update the commands there.
+3. If the decision changes the plan, update `docs/roadmap.md` too.
+4. Keep it to one page.
