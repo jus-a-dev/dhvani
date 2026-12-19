@@ -115,7 +115,11 @@ REST_FRAMEWORK = {
 
 # One console format for everything, so container logs carry time, level and logger.
 # LOG_LEVEL applies to Django's loggers too, so WARNING also hides request lines.
-LOG_LEVEL = env("LOG_LEVEL", default="INFO")
+LOG_LEVEL = env("LOG_LEVEL", default="INFO").upper()
+if LOG_LEVEL not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
+    # Otherwise logging fails with "Unable to configure logger", which doesn't name the cause.
+    raise ImproperlyConfigured("LOG_LEVEL must be DEBUG, INFO, WARNING, ERROR or CRITICAL.")
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
